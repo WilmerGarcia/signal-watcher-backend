@@ -1,0 +1,28 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model WatchList {
+  id        String   @id @default(uuid())
+  name      String
+  keywords  String[]
+  createdAt DateTime @default(now())
+  events    Event[]
+}
+
+model Event {
+  id           String   @id @default(uuid())
+  rawContent   String
+  summary      String?
+  severity     String?
+  suggestion   String?
+  watchListId  String
+  createdAt    DateTime @default(now())
+
+  watchList    WatchList @relation(fields: [watchListId], references: [id])
+}
