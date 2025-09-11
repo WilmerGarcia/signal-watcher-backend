@@ -11,7 +11,7 @@ if [ "$ENVIRONMENT" = "development" ]; then
   npm run dev
 else
   echo "🚀 Modo PRODUCCIÓN"
-  npm install --omit=dev
+  npm install
   npx prisma generate
   npx prisma migrate deploy
   npm run build
