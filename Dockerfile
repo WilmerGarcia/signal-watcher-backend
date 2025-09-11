@@ -1,7 +1,22 @@
-FROM node:20
+FROM node:18-alpine
+
 WORKDIR /app
-COPY . .
+
+# Copiamos primero package.json para cache de dependencias
+COPY package*.json ./
+
+# Instalamos dependencias
 RUN npm install
-RUN npm run build || true
+
+# Copiamos todo el código
+COPY . .
+
+# Damos permisos al entrypoint
+RUN chmod +x entrypoint.sh
+
 EXPOSE 3001
-CMD ["npx", "ts-node-dev", "src/index.ts"]
+
+ENTRYPOINT ["./entrypoint.sh"]
+
+
+
