@@ -1,19 +1,19 @@
 import { Router } from 'express'
-import {SimulationIA, analyzeEvent} from '../ai/processor'
+import { SimulationIA, analyzeEvent } from '../ai/processor'
 import prisma from '../prisma/prisma'
-import {authMiddleware} from '../auth/middleware'
+import { authMiddleware } from '../auth/middleware'
 import type { AnalyzedEventResult, Severity } from '../types/event'
+import { responseStatus } from '../types/statusCode'
 
 const router = Router()
 
-const allowedSeverities: Severity[] = ["BAJA", "MEDIA", "ALTA", "CRÍTICA"];
+const allowedSeverities: Severity[] = ["BAJA", "MEDIA", "ALTA", "CRÍTICA"]
 
-
-router.post('/', authMiddleware,async (req, res) => {
+router.post('/', authMiddleware, async (req, res) => {
   try {
     const { text } = req.body
     if (!text || typeof text !== 'string') {
-      return res.status(400).json({ error: 'text es requerido' })
+      return res.status(responseStatus.BAD_REQUEST.code).json({ error: responseStatus.BAD_REQUEST.message })
     }
 
     // 1. Ejecutar análisis IA
@@ -45,7 +45,7 @@ router.post('/', authMiddleware,async (req, res) => {
             prisma.watchList.upsert({
               where: { name: label.toLowerCase() },
               update: {},
-              create: { name: label.toLowerCase(), keywords: [] }
+              create: { name: label.toLowerCase(), keywords: keywords }
             })
           )
         )
@@ -67,22 +67,21 @@ router.post('/', authMiddleware,async (req, res) => {
       include: { watchLists: true }
     })
 
-    res.json(event)
+    res.status(responseStatus.CREATED.code).json(event)
   } catch (error) {
     console.error("❌ Error IA/analyze:", error)
-    res.status(500).json({ error: 'IA error' })
+    res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({ error: responseStatus.INTERNAL_SERVER_ERROR.message })
   }
 })
 
-
-router.post('/simulation', authMiddleware,async (req, res) => {
+router.post('/simulation', authMiddleware, async (req, res) => {
   try {
     const aiResult = await SimulationIA();
-    res.json(aiResult)
+    res.status(responseStatus.OK.code).json(aiResult)
   } catch (error) {
     console.error("❌ Error IA/analyze:", error)
-    res.status(500).json({ error: 'IA error' })
+    res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({ error: responseStatus.INTERNAL_SERVER_ERROR.message })
   }
 })
 
-export default router
+export default router;

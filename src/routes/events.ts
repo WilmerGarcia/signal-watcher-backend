@@ -1,9 +1,11 @@
 import { Router } from 'express'
 import prisma from '../prisma/prisma'
-import {authMiddleware} from '../auth/middleware'
+import { authMiddleware } from '../auth/middleware'
+import { responseStatus } from '../types/statusCode'
 
 const router = Router()
 
+// Ruta GET para obtener eventos con paginación y filtros
 router.get('/', authMiddleware, async (req, res) => {
   const { label, severity, watchListId, page = "1", limit = "10" } = req.query;
 
@@ -35,7 +37,7 @@ router.get('/', authMiddleware, async (req, res) => {
       }),
       prisma.event.count({ where }),
     ]);
-    res.json({
+    res.status(responseStatus.OK.code).json({
       data: events,
       pagination: {
         total,
@@ -46,38 +48,46 @@ router.get('/', authMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error("❌ Error GET /events:", error);
-    res.status(500).json({ error: 'Error al consultar eventos' });
+    res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({
+      error: responseStatus.INTERNAL_SERVER_ERROR.message,
+    });
   }
 });
 
-
+// Ruta PUT para actualizar el estado de un evento
 router.put('/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   const { state } = req.body;
 
   // Validación de datos
   if (!state) {
-    return res.status(400).json({ error: 'El campo state es requerido.' });
+    return res.status(responseStatus.BAD_REQUEST.code).json({
+      error: responseStatus.BAD_REQUEST.message,
+    });
   }
 
   try {
     const event = await prisma.event.findUnique({
-      where: { id }
+      where: { id },
     });
     if (!event) {
-      return res.status(404).json({ error: 'Evento no encontrado' });
+      return res.status(responseStatus.NOT_FOUND.code).json({
+        error: responseStatus.NOT_FOUND.message,
+      });
     }
     const updatedEvent = await prisma.event.update({
       where: { id },
       data: {
-        state: state || event.state
-      }
+        state: state || event.state,
+      },
     });
-    res.json(updatedEvent);
+    res.status(responseStatus.OK.code).json(updatedEvent);
   } catch (error) {
     console.error("❌ Error PUT /events/:id:", error);
-    res.status(500).json({ error: 'Error al actualizar el evento' });
+    res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({
+      error: responseStatus.INTERNAL_SERVER_ERROR.message,
+    });
   }
-})
+});
 
-export default router
+export default router;

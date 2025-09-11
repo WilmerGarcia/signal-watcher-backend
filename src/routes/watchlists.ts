@@ -1,30 +1,40 @@
 import { Router } from 'express'
 import prisma from '../prisma/prisma';
-import {authMiddleware} from '../auth/middleware'
+import { authMiddleware } from '../auth/middleware'
+import { responseStatus } from '../types/statusCode'  // Importa el estándar de respuestas
+
 const router = Router()
 
+// Crear una nueva Watchlist
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { name, keywords } = req.body
     if (!name || !Array.isArray(keywords)) {
-      return res.status(400).json({ error: 'name y keywords[] requeridos' })
+      return res.status(responseStatus.BAD_REQUEST.code).json({
+        error: responseStatus.BAD_REQUEST.message
+      })
     }
 
     const watchList = await prisma.watchList.create({
       data: { name, keywords }
     })
 
-    res.status(201).json(watchList)
+    res.status(responseStatus.CREATED.code).json(watchList)
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && (error as any).code === 'P2002') {
-      res.status(400).json({ error: 'Ya existe una WatchList con ese nombre' })
+      res.status(responseStatus.BAD_REQUEST.code).json({ 
+        error: 'Ya existe una WatchList con ese nombre' 
+      })
     } else {
       console.error(error)
-      res.status(500).json({ error: 'Error interno' })
+      res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({
+        error: responseStatus.INTERNAL_SERVER_ERROR.message
+      })
     }
   }
 })
 
+// Obtener listas de observación con paginación
 router.get('/', authMiddleware, async (req, res) => {
   const { page = "1", limit = "10" } = req.query
 
@@ -45,7 +55,7 @@ router.get('/', authMiddleware, async (req, res) => {
       prisma.watchList.count()
     ])
 
-    res.json({
+    res.status(responseStatus.OK.code).json({
       data: lists,
       pagination: {
         total,
@@ -56,7 +66,9 @@ router.get('/', authMiddleware, async (req, res) => {
     })
   } catch (error) {
     console.error("❌ Error GET /watchlists:", error)
-    res.status(500).json({ error: 'Error al consultar listas de observación' })
+    res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({
+      error: responseStatus.INTERNAL_SERVER_ERROR.message
+    })
   }
 })
 
@@ -67,7 +79,9 @@ router.put('/:id', authMiddleware, async (req, res) => {
 
   // Verificar que el nombre y los keywords sean válidos
   if (!name || !Array.isArray(keywords)) {
-    return res.status(400).json({ error: 'name y keywords[] son requeridos' });
+    return res.status(responseStatus.BAD_REQUEST.code).json({
+      error: responseStatus.BAD_REQUEST.message
+    });
   }
 
   try {
@@ -78,7 +92,9 @@ router.put('/:id', authMiddleware, async (req, res) => {
 
     // Si la Watchlist no existe, devolver un error
     if (!watchList) {
-      return res.status(404).json({ error: 'Watchlist no encontrada' });
+      return res.status(responseStatus.NOT_FOUND.code).json({
+        error: responseStatus.NOT_FOUND.message
+      });
     }
 
     // Actualizar la Watchlist
@@ -87,10 +103,12 @@ router.put('/:id', authMiddleware, async (req, res) => {
       data: { name, keywords }
     });
 
-    res.json(updatedWatchList);
+    res.status(responseStatus.OK.code).json(updatedWatchList);
   } catch (error) {
     console.error("❌ Error PUT /watchlists/:id:", error);
-    res.status(500).json({ error: 'Error interno al actualizar la Watchlist' });
+    res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({
+      error: responseStatus.INTERNAL_SERVER_ERROR.message
+    });
   }
 });
 
@@ -105,7 +123,9 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     });
 
     if (!watchList) {
-      return res.status(404).json({ error: 'Watchlist no encontrada' });
+      return res.status(responseStatus.NOT_FOUND.code).json({
+        error: responseStatus.NOT_FOUND.message
+      });
     }
 
     // Eliminar la Watchlist
@@ -113,12 +133,13 @@ router.delete('/:id', authMiddleware, async (req, res) => {
       where: { id }
     });
 
-    res.status(200).send(watchList);
+    res.status(responseStatus.OK.code).send(watchList);
   } catch (error) {
     console.error("❌ Error DELETE /watchlists/:id:", error);
-    res.status(500).json({ error: 'Error interno al eliminar la Watchlist' });
+    res.status(responseStatus.INTERNAL_SERVER_ERROR.code).json({
+      error: responseStatus.INTERNAL_SERVER_ERROR.message
+    });
   }
 });
 
-
-export default router
+export default router;

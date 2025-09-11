@@ -4,6 +4,7 @@ CREATE TYPE "public"."Role" AS ENUM ('ADMIN', 'ANALYST', 'USER');
 -- CreateTable
 CREATE TABLE "public"."User" (
     "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "role" "public"."Role" NOT NULL DEFAULT 'USER',
@@ -31,6 +32,7 @@ CREATE TABLE "public"."Event" (
     "suggestion" TEXT,
     "labels" TEXT[],
     "keywords" TEXT[],
+    "state" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Event_pkey" PRIMARY KEY ("id")

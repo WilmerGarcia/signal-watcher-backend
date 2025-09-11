@@ -1,23 +1,34 @@
 import openai from './openai'
 
 const analyzeEvent = async (text: string) => {
-  const prompt = `
-Analiza el siguiente evento de ciberseguridad y responde en formato JSON:
+const prompt = `
+  Recibe el siguiente evento de ciberseguridad y realiza un análisis detallado. 
 
-Texto del evento:
-"""
-${text}
-"""
+  1. Resume el evento en lenguaje natural.
+  2. Clasifica la severidad del evento utilizando una de las siguientes opciones: 
+    - "BAJA"
+    - "MEDIA"
+    - "ALTA"
+    - "CRÍTICA"
+  3. Proporciona una sugerencia clara sobre la siguiente acción que debería tomar el analista.
+  4. Genera los labels que no se repitan y esto seria el nombre principal del ataque, maximo 1
+  5. Genera etiquetas relevantes relacionadas con el evento (palabras clave) trata de no repetir palabras clave que ya usaste en otros analisis.
+    
+  Formato esperado en JSON:
 
-Formato esperado:
-{
-  "summary": "...",
-  "severity": "BAJA | MEDIA | ALTA | CRÍTICA",
-  "suggestion": "...",
-  "labels": ["..."],
-  "keywords": ["..."]
-}
-  `.trim()
+  {
+    "summary": "...", // Resumen breve del evento
+    "severity": "BAJA | MEDIA | ALTA | CRÍTICA", // Clasificación de severidad
+    "suggestion": "...", // Sugerencia de acción
+    "labels": ["..."], // nombres del label
+    "keywords": ["..."] // Palabras clave
+  }
+
+  Texto del evento:
+  """
+  ${text}
+  """
+`.trim()
 
   const completion = await openai.chat.completions.create({
     model: process.env.OPENAI_MODEL || "gpt-4",
@@ -44,7 +55,7 @@ Formato esperado:
 
 
 const SimulationIA = async () => {
-  const prompt = 'Dame un texto sobre un caso de ciberseguridad no importa el tipo de caso quiero la alerta, un renglon de texto y que sea diferente a los ejemplos anteriores, solo el texto no pongas alerta de seguridad: o cosas asi, solo el texto';
+  const prompt = 'Genera un evento de ciberseguridad en una línea de texto (15-20 palabras), diferente a los ejemplos previos, no repitas los mismos eventos ni parecidos. Solo proporciona el texto del evento, sin ninguna introducción adicional. Evita usar nombres de personas o nacioanalidades o cosas que no se deben mencionar';
     const completion = await openai.chat.completions.create({
     model: process.env.OPENAI_MODEL || "gpt-4",
     messages: [{ role: "user", content: prompt }],

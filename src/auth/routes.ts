@@ -14,7 +14,7 @@ const jwtOptions: SignOptions = {
 
 // Registro
 router.post('/register', async (req, res) => {
-  const { email, password, role } = req.body
+  const { email, password, role, name } = req.body
   if (!email || !password) {
     return res.status(400).json({ error: 'Email y password requeridos' })
   }
@@ -30,7 +30,8 @@ router.post('/register', async (req, res) => {
     data: {
       email,
       password: hashed,
-      role: role ?? 'USER'
+      role: role ?? 'USER',
+      name
     }
   })
 
@@ -57,7 +58,7 @@ router.post('/login', async (req, res) => {
     jwtOptions
   )
 
-  res.json({ access_token: token })
+  res.json({ access_token: token, user: { id: user.id, email: user.email, name: user.name, role: user.role} })
 })
 
 export default router
