@@ -5,13 +5,15 @@ echo "🌍 Entorno detectado: $ENVIRONMENT"
 
 if [ "$ENVIRONMENT" = "development" ]; then
   echo "🚀 Modo DESARROLLO"
+  # Instalar todas las dependencias, incluyendo devDependencies
   npm install
-  npx prisma generate 
+  npx prisma generate
   npx prisma migrate deploy
   npm run dev
 else
   echo "🚀 Modo PRODUCCIÓN"
-  npm install --only=production
+  # Instalar todas las dependencias de producción y desarrollo
+  npm install --dev
   npx prisma generate
   npx prisma migrate deploy
   npm run build
